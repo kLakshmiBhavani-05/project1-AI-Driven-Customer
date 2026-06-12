@@ -85,8 +85,21 @@ if 'product_df' not in st.session_state:
 if 'transaction_df' not in st.session_state:
     st.session_state.transaction_df = transactions.copy()
 
-# Sidebar filters and controls
+# Sidebar navigation, filters, and controls
+page_names = [
+    'Explorer',
+    'Profile & CRUD',
+    'Add Customer',
+    'Analytics',
+    'Prediction',
+    'Income Analysis',
+    'Product Catalog',
+]
+
 with st.sidebar:
+    st.markdown('<div class="sidebar-title">AI-Driven Customer Analytics</div>', unsafe_allow_html=True)
+    current_page = st.radio('Navigation', page_names, label_visibility='collapsed')
+    st.markdown('---')
     st.header('Filters & Actions')
     search_mode = st.radio('Search customer by', ['All', 'Name', 'Age', 'Salary'])
     search_name = ''
@@ -124,10 +137,7 @@ if selected_segment != 'All':
     filtered = filtered.merge(segmented[['customer_id', 'segment']], on='customer_id', how='left')
     filtered = filtered[filtered['segment'] == selected_segment]
 
-# Layout tabs
-tabs = st.tabs(['Explorer', 'Profile & CRUD', 'Add Customer', 'Analytics', 'Prediction', 'Income Analysis', 'Product Catalog'])
-
-with tabs[0]:
+if current_page == 'Explorer':
     st.subheader('Customer Data Explorer')
     col1, col2 = st.columns([2, 1])
     with col1:
@@ -138,7 +148,7 @@ with tabs[0]:
         st.metric('Average salary', f"${int(filtered['salary'].mean()):,}" if not filtered.empty else 'N/A')
         st.metric('Average expenditure', f"${int(filtered['monthly_expenditures'].mean()):,}" if not filtered.empty else 'N/A')
 
-with tabs[1]:
+elif current_page == 'Profile & CRUD':
     st.subheader('Customer Profile & CRUD')
     selection_mode = st.radio('Select details by', ['Customer ID', 'Age', 'Salary'])
     selected_customer_id = None
@@ -214,7 +224,7 @@ with tabs[1]:
             st.metric('Average expenditures', f"${int(details['monthly_expenditures'].mean()):,}")
             st.write('Use the filtered table above to inspect matching customers by age or salary.')
 
-with tabs[2]:
+elif current_page == 'Add Customer':
     st.subheader('Add a new customer')
     with st.form('add_customer_form'):
         new_name = st.text_input('Customer name')
@@ -246,7 +256,7 @@ with tabs[2]:
             st.success('New customer added.')
             st.experimental_rerun()
 
-with tabs[3]:
+elif current_page == 'Analytics':
     st.subheader('Analytics & Visualizations')
     col1, col2 = st.columns(2)
     with col1:
@@ -265,7 +275,7 @@ with tabs[3]:
         fig4 = px.pie(churn_table, names='churn', values='count', title='Churn vs Active Customers')
         st.plotly_chart(fig4, width='stretch')
 
-with tabs[4]:
+elif current_page == 'Prediction':
     st.subheader('Prediction Analysis & Segmentation Summary')
     col1, col2 = st.columns(2)
     with col1:
@@ -289,7 +299,7 @@ with tabs[4]:
         summary.columns = ['churn', 'count', 'avg_expenditure', 'avg_salary']
         st.dataframe(summary)
 
-with tabs[5]:
+elif current_page == 'Income Analysis':
     st.subheader('Income Analysis')
     analysis_set = merged[merged['customer_id'].isin(filtered['customer_id'])] if not filtered.empty else merged.copy()
     label = 'selected filters' if not filtered.empty else 'full dataset'
@@ -311,7 +321,7 @@ with tabs[5]:
     fig5 = px.bar(band_summary, x='salary_band', y=['avg_salary', 'avg_expenditure'], barmode='group', title='Average salary and expenditure by salary band')
     st.plotly_chart(fig5, width='stretch')
 
-with tabs[6]:
+elif current_page == 'Product Catalog':
     st.subheader('Product recommendation dataset')
     st.dataframe(st.session_state.product_df)
     st.write('Use the filters above to locate customers, then view product recommendations and predicted transaction behavior for each profile.')
